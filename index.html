@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#2563eb">
+  <title>Reconexiones Netuno</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: #f1f5f9; color: #1e293b; min-height: 100vh; }
+    .hidden { display: none !important; }
+
+    /* Login */
+    .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 22px; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06); }
+    .login-card { width: 100%; max-width: 360px; text-align: center; padding: 32px 24px; }
+    .logo { width: 48px; height: 48px; background: #2563eb; color: #fff; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700; margin: 0 auto 14px; }
+    h1 { font-size: 20px; color: #0f172a; margin-bottom: 4px; }
+    .sub { font-size: 13px; color: #64748b; margin-bottom: 20px; }
+
+    /* Inputs & Buttons */
+    input, select { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 14px; outline: none; background: #fff; color: #0f172a; }
+    input:focus, select:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15); }
+    .pin-input { text-align: center; font-size: 28px; letter-spacing: 10px; font-family: monospace; padding: 12px; margin-bottom: 14px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; border: none; border-radius: 10px; padding: 11px 16px; font-size: 14px; font-weight: 600; cursor: pointer; transition: 0.15s; }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-primary { width: 100%; background: #2563eb; color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: #1d4ed8; }
+    .btn-sm { padding: 7px 12px; font-size: 12px; border-radius: 8px; }
+    .btn-outline { background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.25); }
+    .btn-outline:hover { background: rgba(255,255,255,0.22); }
+
+    .msg { font-size: 12px; margin-top: 10px; font-weight: 600; }
+    .msg-error { color: #dc2626; }
+    .msg-ok { color: #059669; }
+    .sync-pill { font-size: 11px; padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,0.18); color: #fff; }
+
+    /* Headers */
+    .header-cap { background: #2563eb; color: #fff; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 10; }
+    .header-admin { background: #0f172a; color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    .header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .header-admin select { width: auto; background: #1e293b; color: #fff; border-color: #334155; padding: 6px 10px; font-size: 12px; }
+
+    /* Containers & Grids */
+    .container-cap { max-width: 460px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+    .container-admin { max-width: 1180px; margin: 0 auto; padding: 20px; display: flex; flex-direction: column; gap: 20px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .grid-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+
+    /* Barra de mes en vista Captador */
+    .cap-month-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 10px 14px; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04); }
+    .cap-month-bar label { font-size: 12px; font-weight: 700; color: #475569; white-space: nowrap; }
+    .cap-month-bar select { width: auto; min-width: 135px; padding: 6px 10px; font-size: 13px; font-weight: 600; }
+
+    /* Stats */
+    .stat-box { text-align: center; padding: 14px 8px; }
+    .stat-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.4px; color: #64748b; font-weight: 700; }
+    .stat-num { font-size: 28px; font-weight: 800; margin: 4px 0; }
+    .stat-sub { font-size: 10px; color: #94a3b8; }
+    .text-green { color: #059669; }
+    .text-amber { color: #d97706; }
+    .text-red { color: #dc2626; }
+
+    /* Forms */
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 4px; }
+    .section-title { font-size: 14px; font-weight: 700; color: #0f172a; margin-bottom: 12px; }
+
+    /* Listado móvil */
+    .item-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #f1f5f9; gap: 8px; }
+    .item-row:last-child { border-bottom: none; }
+    .item-name { font-size: 13px; font-weight: 600; color: #0f172a; }
+    .item-meta { font-size: 11px; color: #64748b; margin-top: 2px; }
+
+    /* Badges */
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .badge-ok { background: #d1fae5; color: #065f46; }
+    .badge-wait { background: #fef3c7; color: #92400e; }
+    .badge-no { background: #fee2e2; color: #991b1b; }
+
+    /* Selector de acción en tabla */
+    .action-select { width: auto; min-width: 145px; padding: 6px 10px; font-size: 12px; font-weight: 600; border-radius: 8px; cursor: pointer; }
+    .action-select.st-ok { border-color: #6ee7b7; background: #ecfdf5; color: #065f46; }
+    .action-select.st-wait { border-color: #fcd34d; background: #fffbeb; color: #92400e; }
+    .action-select.st-no { border-color: #fca5a5; background: #fef2f2; color: #991b1b; }
+
+    /* Tabla Admin */
+    .table-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+    .filters { display: flex; gap: 8px; flex-wrap: wrap; }
+    .filters select { width: auto; font-size: 12px; padding: 7px 10px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { text-align: left; font-size: 11px; text-transform: uppercase; color: #64748b; padding: 10px 12px; border-bottom: 2px solid #e2e8f0; background: #f8fafc; }
+    td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    tr:hover td { background: #f8fafc; }
+    .wa-link { color: #2563eb; text-decoration: none; font-family: monospace; font-weight: 600; }
+    .wa-link:hover { text-decoration: underline; }
+    .empty { text-align: center; color: #94a3b8; padding: 24px 12px; font-size: 13px; }
+    .card-stat-line { display: flex; justify-content: space-between; align-items: baseline; margin-top: 7px; font-size: 13px; }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== PANTALLA: LOGIN ==================== -->
+  <div id="view-login" class="login-wrap">
+    <div class="card login-card">
+      <div class="logo">⚡</div>
+      <h1>Reconexiones Netuno</h1>
+      <p class="sub">Ingresa tu PIN de 4 dígitos</p>
+
+      <input type="password" id="input-pin" class="pin-input" maxlength="4" inputmode="numeric" placeholder="••••">
+      <button id="btn-login" type="button" class="btn btn-primary">Entrar</button>
+      <p id="login-error" class="msg msg-error hidden"></p>
+    </div>
+  </div>
+
+  <!-- ==================== PANTALLA: CAPTADOR (MÓVIL) ==================== -->
+  <div id="view-captador" class="hidden">
+    <header class="header-cap">
+      <div>
+        <div style="font-size:11px; opacity:0.85;">Captador</div>
+        <div id="captador-nombre" style="font-size:16px; font-weight:700;">--</div>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span id="cap-sync" class="sync-pill hidden">Sincronizando...</span>
+        <button id="btn-cap-refresh" type="button" class="btn btn-sm btn-outline">↻</button>
+        <button id="btn-cap-logout" type="button" class="btn btn-sm btn-outline">Salir</button>
+      </div>
+    </header>
+
+    <main class="container-cap">
+      <!-- Selector de mes individual -->
+      <div class="cap-month-bar">
+        <label for="cap-filtro-mes">Resumen del mes:</label>
+        <select id="cap-filtro-mes"></select>
+      </div>
+
+      <div class="grid-3">
+        <div class="card stat-box">
+          <div class="stat-label">Reconectados</div>
+          <div id="cap-reconectados" class="stat-num text-green">0</div>
+          <div id="cap-mes-label" class="stat-sub">--</div>
+        </div>
+        <div class="card stat-box">
+          <div class="stat-label">Pendientes</div>
+          <div id="cap-pendientes" class="stat-num text-amber">0</div>
+          <div class="stat-sub">En gestión</div>
+        </div>
+        <div class="card stat-box">
+          <div class="stat-label">No reconect.</div>
+          <div id="cap-noreconectados" class="stat-num text-red">0</div>
+          <div class="stat-sub">Cerrados</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Cargar Nuevo Prospecto</div>
+        <form id="form-prospecto">
+          <div class="field">
+            <label for="cli-cedula">Cédula de Identidad</label>
+            <input type="text" id="cli-cedula" required placeholder="V-12345678">
+          </div>
+          <div class="field">
+            <label for="cli-nombre">Nombre y Apellido</label>
+            <input type="text" id="cli-nombre" required placeholder="Ej. Juan Pérez">
+          </div>
+          <div class="field">
+            <label for="cli-telefono">Número de Teléfono</label>
+            <input type="tel" id="cli-telefono" required placeholder="04121234567">
+          </div>
+          <button id="btn-guardar" type="submit" class="btn btn-primary">Guardar Prospecto</button>
+          <p id="cap-msg" class="msg hidden" style="text-align:center;"></p>
+        </form>
+      </div>
+
+      <div class="card">
+        <div id="cap-historial-titulo" class="section-title">Mis Prospectos del Mes</div>
+        <div id="cap-historial"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== PANTALLA: ADMINISTRADOR (PC) ==================== -->
+  <div id="view-admin" class="hidden">
+    <header class="header-admin">
+      <div class="header-left">
+        <div class="logo" style="width:34px; height:34px; font-size:16px; margin:0;">⚡</div>
+        <div style="font-size:17px; font-weight:700;">Panel de Reconexiones Netuno</div>
+        <span id="admin-sync" class="sync-pill hidden">Sincronizando...</span>
+      </div>
+      <div class="header-right">
+        <label for="admin-filtro-mes" style="font-size:12px; color:#94a3b8;">Mes:</label>
+        <select id="admin-filtro-mes"></select>
+        <button id="btn-admin-refresh" type="button" class="btn btn-sm btn-primary" style="width:auto;">↻ Actualizar</button>
+        <button id="btn-admin-logout" type="button" class="btn btn-sm btn-outline">Salir</button>
+      </div>
+    </header>
+
+    <main class="container-admin">
+      <p id="admin-error" class="msg msg-error hidden"></p>
+      <div id="admin-cards" class="grid-cards"></div>
+
+      <div class="card">
+        <div class="table-bar">
+          <div class="section-title" style="margin:0;">Listado Operativo de Prospectos</div>
+          <div class="filters">
+            <select id="admin-filtro-estado">
+              <option value="TODOS">Todos los estados</option>
+              <option value="Pendiente">Solo Pendientes</option>
+              <option value="Reconectado">Solo Reconectados</option>
+              <option value="No reconectado">Solo No reconectados</option>
+            </select>
+            <select id="admin-filtro-captador">
+              <option value="TODOS">Todos los captadores</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Captador</th>
+                <th>Cliente</th>
+                <th>Cédula</th>
+                <th>Teléfono</th>
+                <th>Estado</th>
+                <th style="text-align:center;">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="admin-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      // >>> PEGA AQUÍ TU URL DE APPS SCRIPT (/exec) <<<
+      const API_URL = "https://script.google.com/macros/s/AKfycbw5u2-slxzNdH7spLNR958KWM3vzVwo7kYeQd-fSEzLhXA6b7-g_sQc-gnDhAV-OdR3/exec";
+
+      const KEY_SESION = "netuno_rec_sesion_v1";
+      const KEY_CACHE = "netuno_rec_cache_v3";
+
+      let sesion = null;
+      let cacheAdmin = null;
+
+      function esc(texto) {
+        return String(texto || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function claseBadge(estado) {
+        if (estado === 'Reconectado') return 'badge-ok';
+        if (estado === 'No reconectado') return 'badge-no';
+        return 'badge-wait';
+      }
+
+      function claseSelect(estado) {
+        if (estado === 'Reconectado') return 'st-ok';
+        if (estado === 'No reconectado') return 'st-no';
+        return 'st-wait';
+      }
+
+      // ===== STORAGE SEGURO =====
+      function guardarLocal(key, val) {
+        try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+      }
+      function leerLocal(key) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : null;
+        } catch (e) { return null; }
+      }
+      function borrarLocal(key) {
+        try { localStorage.removeItem(key); } catch (e) {}
+      }
+
+      // ===== CLIENTE API =====
+      async function apiPost(payload) {
+        if (!API_URL || API_URL.includes("PEGA_AQUI")) {
+          throw new Error("Configura la constante API_URL en index.html con tu enlace /exec de Apps Script.");
+        }
+        const resp = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload),
+          redirect: "follow"
+        });
+        if (!resp.ok) throw new Error("Error HTTP " + resp.status);
+        const data = await resp.json();
+        if (data.ok === false) throw new Error(data.error || "Error del servidor.");
+        return data;
+      }
+
+      // ===== MENSAJES =====
+      function setLoginError(txt) {
+        const el = document.getElementById('login-error');
+        if (!txt) { el.classList.add('hidden'); return; }
+        el.textContent = txt;
+        el.classList.remove('hidden');
+      }
+
+      function setCapMsg(txt, isErr) {
+        const el = document.getElementById('cap-msg');
+        if (!txt) { el.classList.add('hidden'); return; }
+        el.textContent = txt;
+        el.className = 'msg ' + (isErr ? 'msg-error' : 'msg-ok');
+        if (!isErr) setTimeout(() => el.classList.add('hidden'), 3000);
+      }
+
+      function setAdminError(txt) {
+        const el = document.getElementById('admin-error');
+        if (!txt) { el.classList.add('hidden'); return; }
+        el.textContent = txt;
+        el.classList.remove('hidden');
+      }
+
+      function toggleSync(rol, activo) {
+        const id = (rol === 'admin') ? 'admin-sync' : 'cap-sync';
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('hidden', !activo);
+      }
+
+      // ===== AUTENTICACIÓN =====
+      async function iniciarSesion() {
+        const pin = document.getElementById('input-pin').value.trim();
+        const btn = document.getElementById('btn-login');
+
+        if (!pin) {
+          setLoginError("Ingresa tu PIN de 4 dígitos.");
+          return;
+        }
+
+        setLoginError("");
+        btn.disabled = true;
+        btn.textContent = "Verificando...";
+
+        try {
+          const res = await apiPost({ action: "login", pin: pin });
+          if (res.valido) {
+            sesion = { pin: pin, nombre: res.nombre, rol: res.rol };
+            guardarLocal(KEY_SESION, sesion);
+            guardarLocal(KEY_CACHE, res.datos);
+            mostrarVistaActiva(res.datos);
+          } else {
+            borrarLocal(KEY_SESION);
+            borrarLocal(KEY_CACHE);
+            setLoginError(res.error || "PIN incorrecto.");
+          }
+        } catch (err) {
+          setLoginError(err.message);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Entrar";
+        }
+      }
+
+      function cerrarSesion() {
+        borrarLocal(KEY_SESION);
+        borrarLocal(KEY_CACHE);
+        sesion = null;
+        cacheAdmin = null;
+        document.getElementById('input-pin').value = '';
+        setLoginError("");
+        document.getElementById('view-captador').classList.add('hidden');
+        document.getElementById('view-admin').classList.add('hidden');
+        document.getElementById('view-login').classList.remove('hidden');
+      }
+
+      function mostrarVistaActiva(datosIniciales) {
+        document.getElementById('view-login').classList.add('hidden');
+        if (sesion.rol === 'admin') {
+          document.getElementById('view-admin').classList.remove('hidden');
+          if (datosIniciales) renderAdmin(datosIniciales);
+        } else {
+          document.getElementById('view-captador').classList.remove('hidden');
+          document.getElementById('captador-nombre').textContent = sesion.nombre;
+          if (datosIniciales) renderCaptador(datosIniciales);
+        }
+      }
+
+      // ===== CAPTADOR =====
+      function renderCaptador(res) {
+        const mesActivo = res.mesSeleccionado || res.mesActual || "";
+        const selMes = document.getElementById('cap-filtro-mes');
+        const listaMeses = (res.meses && res.meses.length > 0) ? res.meses : (mesActivo ? [mesActivo] : []);
+
+        selMes.innerHTML = listaMeses.map(function (m) {
+          const selected = (m === mesActivo) ? ' selected' : '';
+          return '<option value="' + esc(m) + '"' + selected + '>' + esc(m) + '</option>';
+        }).join('');
+
+        document.getElementById('cap-reconectados').textContent = res.reconectados || 0;
+        document.getElementById('cap-pendientes').textContent = res.pendientes || 0;
+        document.getElementById('cap-noreconectados').textContent = res.noReconectados || 0;
+        document.getElementById('cap-mes-label').textContent = mesActivo || '--';
+        document.getElementById('cap-historial-titulo').textContent = "Mis Prospectos (" + (mesActivo || 'Mes') + ")";
+
+        const cont = document.getElementById('cap-historial');
+        if (!res.ultimos || res.ultimos.length === 0) {
+          cont.innerHTML = '<div class="empty">No tienes prospectos registrados en ' + esc(mesActivo) + '.</div>';
+          return;
+        }
+        cont.innerHTML = res.ultimos.map(function (p) {
+          const fecha = String(p.fecha || '').split(' ')[0];
+          return (
+            '<div class="item-row">' +
+              '<div>' +
+                '<div class="item-name">' + esc(p.nombre) + '</div>' +
+                '<div class="item-meta">' + esc(p.cedula) + ' • ' + esc(p.telefono) + ' • ' + esc(fecha) + '</div>' +
+              '</div>' +
+              '<span class="badge ' + claseBadge(p.estado) + '">' + esc(p.estado) + '</span>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      async function cargarCaptador(mesExplicit) {
+        toggleSync('captador', true);
+        const mesSelect = mesExplicit !== undefined ? mesExplicit : document.getElementById('cap-filtro-mes').value;
+        try {
+          const res = await apiPost({ action: "datosCaptador", pin: sesion.pin, mes: mesSelect });
+          guardarLocal(KEY_CACHE, res.datos);
+          renderCaptador(res.datos);
+        } catch (err) {
+          setCapMsg("Error al actualizar: " + err.message, true);
+        } finally {
+          toggleSync('captador', false);
+        }
+      }
+
+      async function enviarProspecto(e) {
+        e.preventDefault();
+        const btn = document.getElementById('btn-guardar');
+        const nombre = document.getElementById('cli-nombre').value;
+        const cedula = document.getElementById('cli-cedula').value;
+        const telefono = document.getElementById('cli-telefono').value;
+
+        btn.disabled = true;
+        btn.textContent = "Guardando...";
+
+        try {
+          const res = await apiPost({
+            action: "registrar",
+            pin: sesion.pin,
+            nombre: nombre,
+            cedula: cedula,
+            telefono: telefono
+          });
+          document.getElementById('form-prospecto').reset();
+          guardarLocal(KEY_CACHE, res.datos);
+          renderCaptador(res.datos);
+          setCapMsg("Prospecto guardado correctamente.", false);
+        } catch (err) {
+          setCapMsg("Error al guardar: " + err.message, true);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Guardar Prospecto";
+        }
+      }
+
+      // ===== ADMIN =====
+      function renderAdmin(res) {
+        cacheAdmin = res;
+
+        const selMes = document.getElementById('admin-filtro-mes');
+        selMes.innerHTML = (res.meses || [res.mesSeleccionado]).map(function (m) {
+          const selected = (m === res.mesSeleccionado) ? ' selected' : '';
+          return '<option value="' + esc(m) + '"' + selected + '>' + esc(m) + '</option>';
+        }).join('');
+
+        renderCardsAdmin();
+        renderTablaAdmin();
+      }
+
+      function renderCardsAdmin() {
+        if (!cacheAdmin) return;
+        const selCap = document.getElementById('admin-filtro-captador');
+        const capPrevio = selCap.value || 'TODOS';
+        let capOptions = '<option value="TODOS">Todos los captadores</option>';
+
+        let cardsHtml =
+          '<div class="card">' +
+            '<div style="font-weight:700; font-size:14px;">Total Mes (' + esc(cacheAdmin.mesSeleccionado) + ')</div>' +
+            '<div class="card-stat-line"><span>Reconectados:</span><strong class="text-green" style="font-size:19px;">' + (cacheAdmin.totalReconectados || 0) + '</strong></div>' +
+            '<div class="card-stat-line"><span>Pendientes:</span><strong class="text-amber">' + (cacheAdmin.totalPendientes || 0) + '</strong></div>' +
+            '<div class="card-stat-line"><span>No reconectados:</span><strong class="text-red">' + (cacheAdmin.totalNoReconectados || 0) + '</strong></div>' +
+          '</div>';
+
+        Object.keys(cacheAdmin.resumen || {}).forEach(function (cap) {
+          const st = cacheAdmin.resumen[cap];
+          const selected = (cap === capPrevio) ? ' selected' : '';
+          capOptions += '<option value="' + esc(cap) + '"' + selected + '>' + esc(cap) + '</option>';
+          cardsHtml +=
+            '<div class="card">' +
+              '<div style="font-weight:700; font-size:14px;">' + esc(cap) + '</div>' +
+              '<div class="card-stat-line"><span>Reconectados:</span><strong class="text-green" style="font-size:19px;">' + (st.reconectados || 0) + '</strong></div>' +
+              '<div class="card-stat-line"><span>Pendientes:</span><strong class="text-amber">' + (st.pendientes || 0) + '</strong></div>' +
+              '<div class="card-stat-line"><span>No reconectados:</span><strong class="text-red">' + (st.noReconectados || 0) + '</strong></div>' +
+            '</div>';
+        });
+
+        document.getElementById('admin-cards').innerHTML = cardsHtml;
+        selCap.innerHTML = capOptions;
+      }
+
+      function renderTablaAdmin() {
+        if (!cacheAdmin) return;
+        const est = document.getElementById('admin-filtro-estado').value;
+        const cap = document.getElementById('admin-filtro-captador').value;
+        const tbody = document.getElementById('admin-tbody');
+
+        const lista = (cacheAdmin.prospectos || []).filter(function (p) {
+          const okEst = (est === 'TODOS' || p.estado === est);
+          const okCap = (cap === 'TODOS' || p.captador === cap);
+          return okEst && okCap;
+        });
+
+        if (lista.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" class="empty">No hay prospectos para mostrar en este mes.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = lista.map(function (p) {
+          const fecha = String(p.fecha || '').split(' ')[0];
+          const tlf = String(p.telefono || '');
+          const soloDigitos = tlf.replace(/\D/g, '');
+          const waNum = soloDigitos.startsWith('58') ? soloDigitos : ('58' + (soloDigitos.startsWith('0') ? soloDigitos.slice(1) : soloDigitos));
+
+          return (
+            '<tr>' +
+              '<td style="color:#64748b; font-family:monospace; font-size:12px;">' + esc(fecha) + '</td>' +
+              '<td style="font-weight:600;">' + esc(p.captador) + '</td>' +
+              '<td style="font-weight:600; color:#0f172a;">' + esc(p.nombre) + '</td>' +
+              '<td style="font-family:monospace;">' + esc(p.cedula) + '</td>' +
+              '<td><a class="wa-link" target="_blank" href="https://wa.me/' + esc(waNum) + '">' + esc(tlf) + ' 💬</a></td>' +
+              '<td><span class="badge ' + claseBadge(p.estado) + '">' + esc(p.estado) + '</span></td>' +
+              '<td style="text-align:center;">' +
+                '<select class="action-select ' + claseSelect(p.estado) + '" data-id="' + esc(p.id) + '">' +
+                  '<option value="Pendiente"' + (p.estado === 'Pendiente' ? ' selected' : '') + '>Pendiente</option>' +
+                  '<option value="Reconectado"' + (p.estado === 'Reconectado' ? ' selected' : '') + '>Reconectado</option>' +
+                  '<option value="No reconectado"' + (p.estado === 'No reconectado' ? ' selected' : '') + '>No reconectado</option>' +
+                '</select>' +
+              '</td>' +
+            '</tr>'
+          );
+        }).join('');
+      }
+
+      async function cargarAdmin(mesExplicit) {
+        setAdminError("");
+        toggleSync('admin', true);
+        const mesSelect = mesExplicit !== undefined ? mesExplicit : document.getElementById('admin-filtro-mes').value;
+        try {
+          const res = await apiPost({ action: "datosAdmin", pin: sesion.pin, mes: mesSelect });
+          guardarLocal(KEY_CACHE, res.datos);
+          renderAdmin(res.datos);
+        } catch (err) {
+          setAdminError("Error al cargar panel: " + err.message);
+        } finally {
+          toggleSync('admin', false);
+        }
+      }
+
+      function ajustarContadoresCaptador(obj, estado, delta) {
+        if (!obj) return;
+        if (estado === 'Reconectado') obj.reconectados = Math.max(0, (obj.reconectados || 0) + delta);
+        else if (estado === 'No reconectado') obj.noReconectados = Math.max(0, (obj.noReconectados || 0) + delta);
+        else obj.pendientes = Math.max(0, (obj.pendientes || 0) + delta);
+      }
+
+      function ajustarTotalesGlobales(estado, delta) {
+        if (estado === 'Reconectado') cacheAdmin.totalReconectados = Math.max(0, (cacheAdmin.totalReconectados || 0) + delta);
+        else if (estado === 'No reconectado') cacheAdmin.totalNoReconectados = Math.max(0, (cacheAdmin.totalNoReconectados || 0) + delta);
+        else cacheAdmin.totalPendientes = Math.max(0, (cacheAdmin.totalPendientes || 0) + delta);
+      }
+
+      async function cambiarEstadoOptimista(id, nuevoEstado) {
+        setAdminError("");
+        const item = (cacheAdmin.prospectos || []).find(p => p.id === id);
+        if (!item || item.estado === nuevoEstado) return;
+
+        const estadoAnterior = item.estado;
+
+        // 1. Actualización inmediata en pantalla
+        item.estado = nuevoEstado;
+        ajustarTotalesGlobales(estadoAnterior, -1);
+        ajustarTotalesGlobales(nuevoEstado, 1);
+        if (cacheAdmin.resumen && cacheAdmin.resumen[item.captador]) {
+          ajustarContadoresCaptador(cacheAdmin.resumen[item.captador], estadoAnterior, -1);
+          ajustarContadoresCaptador(cacheAdmin.resumen[item.captador], nuevoEstado, 1);
+        }
+
+        guardarLocal(KEY_CACHE, cacheAdmin);
+        renderCardsAdmin();
+        renderTablaAdmin();
+
+        // 2. Sincronizar con Google Sheets en segundo plano
+        toggleSync('admin', true);
+        try {
+          await apiPost({ action: "cambiarEstado", pin: sesion.pin, id: id, estado: nuevoEstado });
+        } catch (err) {
+          setAdminError("No se pudo guardar el cambio: " + err.message);
+          cargarAdmin();
+        } finally {
+          toggleSync('admin', false);
+        }
+      }
+
+      // ===== EVENTOS =====
+      document.getElementById('btn-login').addEventListener('click', iniciarSesion);
+      document.getElementById('input-pin').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') iniciarSesion();
+      });
+
+      document.getElementById('btn-cap-logout').addEventListener('click', cerrarSesion);
+      document.getElementById('btn-cap-refresh').addEventListener('click', function () { cargarCaptador(); });
+      document.getElementById('cap-filtro-mes').addEventListener('change', function () { cargarCaptador(); });
+      document.getElementById('form-prospecto').addEventListener('submit', enviarProspecto);
+
+      document.getElementById('btn-admin-logout').addEventListener('click', cerrarSesion);
+      document.getElementById('btn-admin-refresh').addEventListener('click', function () { cargarAdmin(); });
+      document.getElementById('admin-filtro-mes').addEventListener('change', function () { cargarAdmin(); });
+      document.getElementById('admin-filtro-estado').addEventListener('change', renderTablaAdmin);
+      document.getElementById('admin-filtro-captador').addEventListener('change', renderTablaAdmin);
+
+      document.getElementById('admin-tbody').addEventListener('change', function (e) {
+        const sel = e.target.closest('.action-select');
+        if (!sel) return;
+        cambiarEstadoOptimista(sel.getAttribute('data-id'), sel.value);
+      });
+
+      // ===== ARRANQUE INSTANTÁNEO CON CACHÉ =====
+      const sesionGuardada = leerLocal(KEY_SESION);
+      const cacheGuardado = leerLocal(KEY_CACHE);
+      if (sesionGuardada && sesionGuardada.pin) {
+        sesion = sesionGuardada;
+        mostrarVistaActiva(cacheGuardado);
+        const mesPrevio = cacheGuardado ? (cacheGuardado.mesSeleccionado || "") : "";
+        if (sesion.rol === 'admin') {
+          cargarAdmin(mesPrevio);
+        } else {
+          cargarCaptador(mesPrevio);
+        }
+      }
+    })();
+  </script>
+</body>
+</html>
